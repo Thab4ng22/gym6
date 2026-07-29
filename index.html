@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stack — Torus 3 Trainer</title>
+<meta name="description" content="A minimal workout tracker built for the Horizon Torus 3 home gym.">
+<meta name="theme-color" content="#0B0D12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFB020'/%3E%3Cstop offset='1' stop-color='%23FF4D6D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='20' fill='%230B0D12'/%3E%3Crect x='20' y='44' width='60' height='12' rx='3' fill='url(%23g)'/%3E%3Crect x='12' y='36' width='10' height='28' rx='2' fill='url(%23g)'/%3E%3Crect x='78' y='36' width='10' height='28' rx='2' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0D12;
+  --surface:#1A1D25;
+  --surface-2:#22262F;
+  --surface-3:#2C313C;
+  --border:#2C313C;
+  --text:#F2F3F6;
+  --text-dim:#9198A8;
+  --text-faint:#5B6472;
+  --accent:#FFB020;
+  --accent-dim:#C77F0F;
+  --accent-soft:rgba(255,176,32,.14);
+  --pop:#FF4D6D;
+  --pop-dim:#C7304D;
+  --pop-soft:rgba(255,77,109,.14);
+  --cool:#2DD4C8;
+  --cool-dim:#1EA398;
+  --cool-soft:rgba(45,212,200,.14);
+  --success:#6FCF97;
+  --success-soft:rgba(111,207,151,.13);
+  --danger:#E0685C;
+  --danger-soft:rgba(224,104,92,.13);
+  --radius:14px;
+  --radius-sm:10px;
+  --bounce:cubic-bezier(.34,1.56,.64,1);
+  --font-display:'Barlow Condensed',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:none;
+}
+button{font-family:inherit;}
+::selection{background:var(--accent-soft);}
+.app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  background:
+    radial-gradient(700px 320px at 15% -8%, rgba(255,176,32,.10), transparent 65%),
+    radial-gradient(600px 280px at 100% 0%, rgba(255,77,109,.07), transparent 60%),
+    var(--bg);
+}
+
+/* ---------- Header ---------- */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:22px 20px 10px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.brand-glyph{
+  width:30px;height:30px;
+  border-radius:9px;
+  background:linear-gradient(135deg, var(--accent), var(--pop));
+  display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;
+}
+.brand-glyph svg{width:16px;height:16px;color:#1A1305;}
+.brand-text{display:flex;align-items:baseline;gap:8px;}
+.brand-mark{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:27px;
+  letter-spacing:.01em;
+  font-style:italic;
+  color:var(--text);
+}
+.brand-sub{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:.14em;
+  color:var(--text-faint);
+  text-transform:uppercase;
+}
+.icon-btn{
+  width:38px;height:38px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text-dim);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:border-color .15s, color .15s, transform .15s var(--bounce);
+}
+.icon-btn:hover{color:var(--text);border-color:var(--surface-3);}
+.icon-btn:active{transform:scale(.88) rotate(-8deg);}
+.icon-btn svg{width:17px;height:17px;}
+.header-actions{display:flex;gap:8px;}
+
+/* ---------- Stat strip ---------- */
+.stat-strip{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  padding:6px 20px 18px;
+}
+.stat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:13px 12px 11px;
+  position:relative;
+  overflow:hidden;
+  transition:transform .15s var(--bounce);
+}
+.stat-card::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--stat-color, var(--text-faint));
+  opacity:.7;
+}
+.stat-card.streak-on{box-shadow:0 0 0 1px var(--pop-dim), 0 8px 20px -8px rgba(255,77,109,.35);}
+.stat-num{
+  font-family:var(--font-mono);
+  font-size:24px;
+  font-weight:600;
+  color:var(--text);
+  line-height:1;
+}
+.stat-num.pop{color:var(--pop);}
+.stat-num.cool{color:var(--cool);}
+.stat-num.accent{color:var(--accent);}
+.stat-label{
+  margin-top:6px;
+  font-size:10.5px;
+  color:var(--text-faint);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+
+/* ---------- Main / views ---------- */
+main{
+  flex:1;
+  padding:0 20px 110px;
+}
+.view{display:none;}
+.view.active{display:block;animation:fade .18s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.section-title{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:20px;
+  letter-spacing:.01em;
+  margin:18px 0 10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.section-title .hint{
+  font-family:var(--font-body);
+  font-size:11.5px;
+  color:var(--text-faint);
+  font-weight:400;
+}
+
+/* Station chips */
+.station-scroll{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  scrollbar-width:none;
+}
+.station-scroll::-webkit-scrollbar{display:none;}
+.chip{
+  flex:0 0 auto;
+  padding:8px 14px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text-dim);
+  font-size:12.5px;
+  font-weight:500;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:transform .15s var(--bounce), background .15s, border-color .15s, color .15s;
+}
+.chip:active{transform:scale(.92);}
+.chip.active{
+  background:var(--accent-soft);
+  border-color:var(--accent-dim);
+  color:var(--accent);
+  transform:scale(1.04);
+}
+
+/* Muscle-building plan */
+.plan-hero{
+  background:linear-gradient(135deg, var(--surface), var(--surface-2));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 16px;
+  position:relative;
+  overflow:hidden;
+}
+.plan-hero::after{
+  content:'';
+  position:absolute;top:-40%;right:-20%;
+  width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,176,32,.18), transparent 70%);
+}
+.plan-hero-label{
+  font-family:var(--font-mono);font-size:10.5px;color:var(--pop);
+  text-transform:uppercase;letter-spacing:.12em;font-weight:600;
+}
+.plan-hero-title{
+  font-family:var(--font-display);font-size:28px;font-weight:700;
+  margin-top:4px;
+}
+.plan-hero-sub{
+  font-size:12.5px;color:var(--text-dim);line-height:1.55;
+  margin:8px 0 0;position:relative;
+}
+.plan-next-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-left:4px solid var(--plan-color, var(--accent));
+  border-radius:var(--radius);
+  padding:16px;
+  margin-top:14px;
+}
+.plan-next-label{
+  font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.1em;font-weight:600;
+}
+.plan-next-name{
+  font-family:var(--font-display);font-size:24px;font-weight:700;
+  color:var(--plan-color, var(--accent));
+  margin-top:2px;
+}
+.plan-next-sub{font-size:12px;color:var(--text-dim);margin-top:4px;}
+.plan-day-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-left:4px solid var(--plan-color, var(--accent));
+  border-radius:var(--radius);
+  padding:14px 16px;
+  margin-top:10px;
+  transition:border-color .15s;
+}
+.plan-day-card.current{box-shadow:0 0 0 1px var(--plan-color, var(--accent));}
+.plan-day-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;}
+.plan-day-name{font-family:var(--font-display);font-weight:700;font-size:17px;}
+.plan-day-sub{font-size:11.5px;color:var(--text-faint);}
+.plan-ex-row{
+  display:flex;justify-content:space-between;
+  padding:7px 0;border-top:1px solid var(--border);
+  font-size:12.5px;
+}
+.plan-ex-row:first-of-type{border-top:none;}
+.plan-ex-scheme{font-family:var(--font-mono);color:var(--text-dim);}
+
+/* Repeat last workout */
+.repeat-btn{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  padding:13px 14px;
+  margin-bottom:16px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--pop-dim);
+  background:linear-gradient(90deg, var(--pop-soft), var(--accent-soft));
+  color:var(--text);
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  text-align:left;
+  transition:transform .15s var(--bounce);
+}
+.repeat-btn:active{transform:scale(.97);}
+.repeat-icon{
+  font-size:15px;line-height:1;
+  color:var(--pop);
+  display:inline-block;
+  transition:transform .3s var(--bounce);
+}
+.repeat-btn:active .repeat-icon{transform:rotate(-180deg);}
+
+/* Template cards */
+.template-scroll{
+  display:flex;
+  gap:10px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  scrollbar-width:none;
+}
+.template-scroll::-webkit-scrollbar{display:none;}
+.template-card{
+  flex:0 0 auto;
+  width:152px;
+  text-align:left;
+  padding:15px 14px 13px;
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  border-top:3px solid var(--tpl-color, var(--accent));
+  background:var(--surface);
+  cursor:pointer;
+  transition:border-color .15s, background .15s, transform .15s var(--bounce);
+}
+.template-card:hover{transform:translateY(-2px);}
+.template-card:active{transform:scale(.96);background:var(--surface-2);}
+.template-name{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:18px;
+  color:var(--text);
+}
+.template-sub{
+  font-size:11.5px;
+  color:var(--text-dim);
+  margin-top:3px;
+  line-height:1.4;
+}
+.template-count{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:var(--tpl-color, var(--accent));
+  margin-top:8px;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+
+/* Exercise list */
+.ex-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.ex-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:13px 14px;
+  cursor:pointer;
+  transition:border-color .15s, background .15s, transform .12s var(--bounce);
+}
+.ex-row:hover{border-color:var(--accent-dim);}
+.ex-row:active{background:var(--surface-2);transform:scale(.98);}
+.ex-name{font-size:14.5px;font-weight:500;}
+.ex-meta{font-size:11px;color:var(--text-faint);margin-top:2px;}
+.ex-row .arrow{color:var(--text-faint);}
+.empty{
+  text-align:center;
+  color:var(--text-faint);
+  font-size:13px;
+  padding:40px 10px;
+  line-height:1.6;
+}
+.empty .big{font-size:30px;display:block;margin-bottom:8px;}
+
+/* Session card */
+.session-box{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  margin-top:14px;
+}
+.session-box-head{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:8px;
+}
+.session-box-head span{font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;font-weight:600;}
+.session-ex{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;
+  border-top:1px solid var(--border);
+  cursor:pointer;
+  transition:background .12s;
+}
+.session-ex:hover{background:var(--surface-2);}
+.session-ex:first-of-type{border-top:none;}
+.session-ex-name{font-size:13.5px;font-weight:500;}
+.session-ex-sets{font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);margin-top:3px;}
+.session-ex-actions{display:flex;gap:6px;}
+.mini-btn{
+  border:none;background:none;color:var(--text-faint);
+  cursor:pointer;padding:4px;display:flex;
+  transition:transform .12s var(--bounce);
+}
+.mini-btn:hover{color:var(--danger);}
+.mini-btn:active{transform:scale(.85);}
+.mini-btn svg{width:15px;height:15px;}
+
+.btn{
+  width:100%;
+  padding:14px;
+  border-radius:var(--radius-sm);
+  border:none;
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  transition:filter .15s, transform .15s var(--bounce), box-shadow .15s;
+}
+.btn:active{transform:scale(.96);}
+.btn-primary{
+  background:linear-gradient(90deg, var(--accent), #FFCB5C);
+  color:#1A1305;
+  box-shadow:0 6px 16px -6px rgba(255,176,32,.5);
+}
+.btn-primary:hover{filter:brightness(1.06);}
+.btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border);}
+.btn-danger{background:var(--danger-soft);color:var(--danger);border:1px solid transparent;}
+.btn-sm{padding:9px 12px;font-size:12.5px;width:auto;}
+.finish-bar{margin-top:16px;display:flex;gap:8px;}
+.finish-bar .btn-primary{background:linear-gradient(90deg, var(--success), #8FE0B2);color:#0C2A18;box-shadow:0 6px 16px -6px rgba(111,207,151,.45);}
+
+/* History */
+.hist-day{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-top:10px;
+  overflow:hidden;
+  transition:border-color .15s;
+}
+.hist-day:hover{border-color:var(--surface-3);}
+.hist-day-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:13px 14px;
+  cursor:pointer;
+}
+.hist-date{font-weight:600;font-size:14px;}
+.hist-sub{font-size:11px;color:var(--text-faint);margin-top:2px;}
+.hist-badge{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--accent);
+  background:var(--accent-soft);
+  padding:3px 8px;
+  border-radius:999px;
+  font-weight:600;
+}
+.hist-body{
+  display:none;
+  padding:0 14px 14px;
+  border-top:1px solid var(--border);
+}
+.hist-day.open .hist-body{display:block;}
+.hist-day.open .chevron{transform:rotate(180deg);}
+.chevron{transition:transform .2s var(--bounce);color:var(--text-faint);}
+.hist-ex{padding:10px 0;border-top:1px solid var(--border);}
+.hist-ex:first-child{border-top:none;}
+.hist-ex-name{font-size:13px;font-weight:500;}
+.hist-ex-sets{font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);margin-top:3px;}
+.hist-actions{display:flex;justify-content:flex-end;padding-top:8px;}
+
+/* Progress */
+.prog-select{
+  width:100%;
+  padding:12px 14px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:14px;
+  font-family:var(--font-body);
+  margin-top:10px;
+  appearance:none;
+}
+.prog-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 14px 8px;
+  margin-top:14px;
+}
+.prog-head{display:flex;justify-content:space-between;margin-bottom:6px;}
+.prog-metric{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--cool);}
+.prog-metric-label{font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;}
+canvas{width:100%;display:block;}
+.pr-strip{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.pr-pill{
+  background:linear-gradient(90deg, var(--pop-soft), var(--accent-soft));
+  color:var(--pop);
+  font-family:var(--font-mono);font-size:11.5px;font-weight:600;
+  padding:6px 10px;border-radius:999px;
+  animation:pr-pop .4s var(--bounce);
+}
+@keyframes pr-pop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+/* Bottom nav */
+.bottom-nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  max-width:520px;
+  margin:0 auto;
+  background:rgba(26,29,37,.92);
+  backdrop-filter:blur(14px);
+  border-top:1px solid var(--border);
+  display:flex;
+  padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+  gap:4px;
+}
+.nav-btn{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:6px 0;
+  background:none;border:none;
+  color:var(--text-faint);
+  cursor:pointer;
+  transition:color .15s, transform .15s var(--bounce);
+}
+.nav-btn svg{width:20px;height:20px;}
+.nav-btn span{font-size:10.5px;font-weight:500;letter-spacing:.02em;}
+.nav-btn:active{transform:scale(.88);}
+.nav-btn.active{color:var(--accent);}
+.nav-btn.active svg{filter:drop-shadow(0 0 6px rgba(255,176,32,.5));}
+
+/* Modal / sheet */
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(8,9,12,.6);
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  z-index:50;
+}
+.overlay.show{display:flex;}
+.sheet{
+  width:100%;
+  max-width:520px;
+  background:var(--surface);
+  border-top-left-radius:22px;
+  border-top-right-radius:22px;
+  border:1px solid var(--border);
+  border-bottom:none;
+  padding:10px 20px calc(24px + env(safe-area-inset-bottom));
+  max-height:88vh;
+  overflow-y:auto;
+  animation:slideup .28s var(--bounce);
+}
+@keyframes slideup{from{transform:translateY(40px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+.sheet-handle{
+  width:36px;height:4px;background:var(--surface-3);
+  border-radius:99px;margin:6px auto 14px;
+}
+.sheet-title{
+  font-family:var(--font-display);
+  font-size:22px;font-weight:700;
+  margin-bottom:4px;
+}
+.sheet-sub{font-size:12.5px;color:var(--text-faint);margin-bottom:16px;}
+
+.machine-diagram{
+  width:100%;
+  height:auto;
+  margin-top:4px;
+}
+.sheet-note{
+  font-size:11.5px;
+  color:var(--text-faint);
+  line-height:1.5;
+  margin:12px 0 16px;
+}
+
+/* Weight stack (pin selector) — signature element */
+.stack-wrap{
+  display:flex;
+  gap:18px;
+  align-items:flex-end;
+  margin:6px 0 18px;
+}
+.stack-pins{
+  display:flex;
+  flex-direction:column-reverse;
+  gap:4px;
+  padding:10px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  transition:box-shadow .25s;
+}
+.pin{
+  width:120px;height:9px;
+  border-radius:3px;
+  background:var(--surface-3);
+  cursor:pointer;
+  transition:background .15s, transform .12s var(--bounce), box-shadow .2s;
+}
+.pin:active{transform:scaleX(.94);}
+.pin.engaged{box-shadow:0 0 8px 0 var(--pin-glow, transparent);}
+.pin.selected{transform:scaleY(1.35);}
+.stack-readout{
+  display:flex;flex-direction:column;justify-content:flex-end;
+  min-width:70px;
+}
+.stack-weight{
+  font-family:var(--font-mono);
+  font-size:36px;font-weight:700;
+  color:var(--accent);
+  line-height:1;
+  transition:color .2s;
+}
+.stack-unit{font-size:12px;color:var(--text-faint);margin-top:4px;}
+.stack-controls{display:flex;gap:8px;margin-top:10px;}
+.stack-step{
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:16px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .12s var(--bounce);
+}
+.stack-step:active{background:var(--surface-2);transform:scale(.85);}
+
+.bw-toggle{
+  display:flex;gap:8px;margin:4px 0 18px;
+}
+.bw-toggle button{
+  flex:1;padding:10px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface);
+  color:var(--text-dim);font-size:12.5px;font-weight:500;cursor:pointer;
+  transition:transform .15s var(--bounce), background .15s, border-color .15s, color .15s;
+}
+.bw-toggle button:active{transform:scale(.96);}
+.bw-toggle button.active{background:var(--accent-soft);border-color:var(--accent-dim);color:var(--accent);}
+
+.field-row{display:flex;gap:10px;margin-bottom:16px;}
+.field{flex:1;}
+.field label{
+  display:block;font-size:11px;color:var(--text-faint);
+  text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;
+}
+.field input, .field select{
+  width:100%;padding:12px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface-2);
+  color:var(--text);font-size:16px;font-family:var(--font-mono);
+}
+.field input:focus, .field select:focus{outline:none;border-color:var(--accent-dim);}
+
+.set-log{display:flex;flex-direction:column;gap:6px;margin:14px 0;}
+.set-log-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  font-family:var(--font-mono);font-size:13px;
+  animation:pr-pop .25s var(--bounce);
+}
+.set-log-row .idx{color:var(--text-faint);width:28px;}
+.set-log-row span[data-edit-set]{cursor:pointer;flex:1;}
+.set-log-row.editing{border-color:var(--accent-dim);background:var(--accent-soft);}
+
+.sheet-hint{
+  font-size:11.5px;
+  color:var(--cool);
+  margin-top:-6px;
+  margin-bottom:14px;
+  font-weight:500;
+}
+
+.rest-timer{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:12px;
+  margin-top:10px;
+  animation:pr-pop .3s var(--bounce);
+}
+.rest-ring{
+  width:56px;height:56px;
+  border-radius:50%;
+  flex:0 0 auto;
+  background:conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--surface-3) 0);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+  transition:background .9s linear;
+}
+.rest-ring::before{
+  content:'';
+  position:absolute;inset:4px;
+  border-radius:50%;
+  background:var(--surface-2);
+}
+.rest-ring-time{
+  position:relative;z-index:1;
+  font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--text);
+}
+.rest-timer-info{display:flex;flex-direction:column;gap:6px;flex:1;}
+.rest-timer-label{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.07em;}
+.rest-timer-actions{display:flex;gap:6px;}
+.mini-pill{
+  padding:6px 11px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text-dim);
+  font-size:11.5px;
+  font-weight:500;
+  cursor:pointer;
+  transition:transform .12s var(--bounce);
+}
+.mini-pill:active{background:var(--surface-3);transform:scale(.92);}
+
+.stepper{display:flex;align-items:center;gap:10px;}
+.stepper-btn{
+  width:30px;height:30px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  color:var(--text);
+  font-size:16px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .12s var(--bounce);
+}
+.stepper-btn:active{background:var(--surface-3);transform:scale(.85);}
+.stepper-val{
+  font-family:var(--font-mono);
+  font-size:13px;
+  min-width:34px;
+  text-align:center;
+}
+
+.text-input{
+  width:100%;padding:12px 14px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface-2);
+  color:var(--text);font-size:14px;font-family:var(--font-body);
+  margin-bottom:14px;
+}
+.text-input:focus{outline:none;border-color:var(--accent-dim);}
+
+.settings-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 0;border-top:1px solid var(--border);
+}
+.settings-row:first-of-type{border-top:none;}
+.settings-row-label{font-size:14px;font-weight:500;}
+.settings-row-sub{font-size:11.5px;color:var(--text-faint);margin-top:2px;}
+
+.toast{
+  position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(6px) scale(.94);
+  background:var(--surface-3);color:var(--text);
+  padding:11px 20px;border-radius:999px;font-size:12.5px;
+  border:1px solid var(--border);
+  box-shadow:0 8px 24px -8px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .2s, transform .25s var(--bounce);
+  z-index:60;font-weight:500;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px) scale(1);}
+
+/* Confetti burst — used on PR / finish workout */
+.confetti-piece{
+  position:fixed;top:40%;left:50%;
+  width:7px;height:7px;border-radius:2px;
+  pointer-events:none;z-index:70;
+  animation:confetti-fly .9s ease-out forwards;
+}
+@keyframes confetti-fly{
+  from{transform:translate(0,0) rotate(0deg);opacity:1;}
+  to{transform:translate(var(--dx), var(--dy)) rotate(var(--rot));opacity:0;}
+}
+
+@media (max-width:360px){
+  .pin{width:96px;}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-glyph">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h2M18 12h2M7 7v10M17 7v10"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-mark">Stack</span>
+        <span class="brand-sub">Torus 3</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="machineBtn" aria-label="Machine guide">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="2" width="8" height="20" rx="1.5"/><path d="M4 8h4M16 8h4M4 16h4M16 16h4"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat-card" id="streakCard" style="--stat-color:var(--pop);">
+      <div class="stat-num pop" id="statStreak">0</div>
+      <div class="stat-label">Day streak</div>
+    </div>
+    <div class="stat-card" style="--stat-color:var(--cool);">
+      <div class="stat-num cool" id="statWeek">0</div>
+      <div class="stat-label">This week</div>
+    </div>
+    <div class="stat-card" style="--stat-color:var(--accent);">
+      <div class="stat-num accent" id="statTotal">0</div>
+      <div class="stat-label">Total sessions</div>
+    </div>
+  </div>
+
+  <main>
+    <!-- PLAN VIEW -->
+    <section class="view active" id="view-plan">
+      <div class="plan-hero">
+        <div class="plan-hero-label">Muscle Builder</div>
+        <div class="plan-hero-title">Push · Pull · Legs</div>
+        <p class="plan-hero-sub">A 3-day rotation covering every Torus 3 station twice a week. Add weight once you hit the top of the rep range for all sets, two sessions in a row.</p>
+      </div>
+
+      <div class="plan-next-card" id="planNextCard"></div>
+
+      <div class="section-title" style="margin-top:22px;">The 3-day rotation</div>
+      <div id="planDayList"></div>
+    </section>
+
+    <!-- LOG VIEW -->
+    <section class="view" id="view-log">
+      <button class="repeat-btn" id="repeatLastBtn" style="display:none;"></button>
+
+      <div class="section-title">Templates<span class="hint" id="todayDate"></span></div>
+      <div class="template-scroll" id="templateScroll"></div>
+
+      <div class="section-title" style="margin-top:22px;">Stations</div>
+      <div class="station-scroll" id="stationChips"></div>
+      <div class="ex-list" id="exerciseList"></div>
+
+      <div id="sessionBox"></div>
+    </section>
+
+    <!-- HISTORY VIEW -->
+    <section class="view" id="view-history">
+      <div class="section-title">History</div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- PROGRESS VIEW -->
+    <section class="view" id="view-progress">
+      <div class="section-title">Progress</div>
+      <select class="prog-select" id="progExSelect"></select>
+      <div id="progContent"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="plan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="19" cy="18" r="2"/></svg>
+      <span>Plan</span>
+    </button>
+    <button class="nav-btn" data-view="log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h2M18 12h2M6 8v8M18 8v8M8 12h8"/></svg>
+      <span>Log</span>
+    </button>
+    <button class="nav-btn" data-view="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" data-view="progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M11 19V5M18 19v-7"/></svg>
+      <span>Progress</span>
+    </button>
+  </nav>
+
+  <!-- LOG-EXERCISE SHEET -->
+  <div class="overlay" id="logOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="logExName">Exercise</div>
+      <div class="sheet-sub" id="logExMeta">Station</div>
+      <div class="sheet-hint" id="logExHint" style="display:none;"></div>
+
+      <div class="bw-toggle" id="loadToggle">
+        <button type="button" data-mode="stack" class="active">Weight stack</button>
+        <button type="button" data-mode="free">Bodyweight / free</button>
+      </div>
+
+      <div id="stackSelectorWrap" class="stack-wrap">
+        <div class="stack-pins" id="stackPins"></div>
+        <div class="stack-readout">
+          <div class="stack-weight" id="stackWeightNum">0</div>
+          <div class="stack-unit">kg selected</div>
+          <div class="stack-controls">
+            <button type="button" class="stack-step" id="stackDown">−</button>
+            <button type="button" class="stack-step" id="stackUp">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="freeWeightWrap" style="display:none;">
+        <div class="field-row">
+          <div class="field">
+            <label>Weight (kg)</label>
+            <input type="number" id="freeWeightInput" inputmode="decimal" placeholder="0" min="0" step="0.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>Reps</label>
+          <input type="number" id="repsInput" inputmode="numeric" placeholder="10" min="1">
+        </div>
+        <div class="field">
+          <label>Set</label>
+          <input type="text" id="setIndexDisplay" value="1" disabled>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="addSetBtn">Add set</button>
+
+      <div class="rest-timer" id="restTimer" style="display:none;">
+        <div class="rest-ring" id="restRing" style="--pct:0;">
+          <span class="rest-ring-time" id="restTimeDisplay">1:30</span>
+        </div>
+        <div class="rest-timer-info">
+          <span class="rest-timer-label">Resting up</span>
+          <div class="rest-timer-actions">
+            <button type="button" class="mini-pill" id="restAdd15">+15s</button>
+            <button type="button" class="mini-pill" id="restSkip">Skip</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-log" id="setLog"></div>
+
+      <button class="btn btn-ghost" id="doneExerciseBtn" style="margin-top:6px;">Done with this exercise</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS SHEET -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Settings</div>
+      <div class="sheet-sub">Your data stays on this device.</div>
+
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Rest timer</div>
+          <div class="settings-row-sub">Countdown shown after each set</div>
+        </div>
+        <div class="stepper">
+          <button type="button" class="stepper-btn" id="restDurationDec">−</button>
+          <span class="stepper-val" id="restDurationVal">90s</span>
+          <button type="button" class="stepper-btn" id="restDurationInc">+</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Export backup</div>
+          <div class="settings-row-sub">Download all sessions as JSON</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="exportBtn">Export</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Import backup</div>
+          <div class="settings-row-sub">Restore from a JSON file</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="importBtn">Import</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Add custom exercise</div>
+          <div class="settings-row-sub">For extra Torus 3 movements</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="addExerciseBtn">Add</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reset all data</div>
+          <div class="settings-row-sub">Deletes every logged session</div>
+        </div>
+        <button class="btn btn-danger btn-sm" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM EXERCISE SHEET -->
+  <div class="overlay" id="addExOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">New exercise</div>
+      <div class="sheet-sub">Add a movement not already listed.</div>
+      <input class="text-input" id="newExName" placeholder="Exercise name">
+      <div class="field-row">
+        <div class="field">
+          <label>Station</label>
+          <select id="newExStation"></select>
+        </div>
+        <div class="field">
+          <label>Load type</label>
+          <select id="newExType">
+            <option value="stack">Weight stack</option>
+            <option value="free">Bodyweight / free</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="saveNewExBtn">Save exercise</button>
+    </div>
+  </div>
+
+  <!-- MACHINE GUIDE OVERLAY -->
+  <div class="overlay" id="machineOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Torus 3 station map</div>
+      <div class="sheet-sub">Where each station lives on the frame</div>
+
+      <svg viewBox="0 0 640 560" class="machine-diagram">
+        <rect x="10" y="10" width="620" height="540" rx="20" fill="var(--surface-2)" stroke="var(--border)"/>
+
+        <!-- frame -->
+        <rect x="280" y="80" width="10" height="410" fill="var(--surface-3)"/>
+        <rect x="350" y="80" width="10" height="410" fill="var(--surface-3)"/>
+        <rect x="278" y="72" width="84" height="10" rx="3" fill="var(--surface-3)"/>
+        <rect x="270" y="490" width="100" height="14" rx="4" fill="var(--surface-3)"/>
+        <rect x="245" y="430" width="150" height="16" rx="5" fill="var(--surface-3)"/>
+        <rect x="248" y="388" width="16" height="46" rx="4" fill="var(--surface-3)"/>
+
+        <!-- 1: high pulley -->
+        <circle cx="320" cy="70" r="11" fill="none" stroke="var(--cool)" stroke-width="3.5"/>
+        <line x1="320" y1="81" x2="320" y2="148" stroke="var(--text-faint)" stroke-width="2" stroke-dasharray="4 4"/>
+        <rect x="298" y="148" width="44" height="6" rx="3" fill="var(--cool)"/>
+        <circle cx="320" cy="45" r="14" fill="var(--cool)"/>
+        <text x="320" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#062B28">1</text>
+        <line x1="306" y1="45" x2="215" y2="60" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="55" y="38" width="160" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="67" y="58" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">High Pulley</text>
+        <text x="67" y="74" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Back</text>
+
+        <!-- 3: free motion arms -->
+        <line x1="280" y1="195" x2="215" y2="180" stroke="var(--surface-3)" stroke-width="6" stroke-linecap="round"/>
+        <line x1="360" y1="195" x2="425" y2="180" stroke="var(--surface-3)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="215" cy="180" r="7" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <circle cx="425" cy="180" r="7" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <circle cx="320" cy="195" r="14" fill="var(--accent)"/>
+        <text x="320" y="199" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#2E1B00">3</text>
+        <line x1="306" y1="195" x2="215" y2="200" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="42" y="178" width="173" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="54" y="198" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">Free Motion Arms</text>
+        <text x="54" y="214" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Chest, shoulders, arms</text>
+
+        <!-- 2: multi press -->
+        <line x1="300" y1="260" x2="255" y2="320" stroke="var(--surface-3)" stroke-width="7" stroke-linecap="round"/>
+        <line x1="340" y1="260" x2="385" y2="320" stroke="var(--surface-3)" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="320" cy="258" r="14" fill="var(--accent)"/>
+        <text x="320" y="262" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#2E1B00">2</text>
+        <line x1="334" y1="258" x2="430" y2="255" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="432" y="234" width="153" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="444" y="254" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">Multi Press</text>
+        <text x="444" y="270" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Chest, shoulders</text>
+
+        <!-- 4: leg station -->
+        <line x1="260" y1="440" x2="245" y2="470" stroke="var(--surface-3)" stroke-width="6" stroke-linecap="round"/>
+        <rect x="225" y="468" width="40" height="12" rx="6" fill="var(--pop)"/>
+        <circle cx="245" cy="460" r="14" fill="var(--pop)"/>
+        <text x="245" y="464" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#360012">4</text>
+        <line x1="231" y1="460" x2="215" y2="470" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="45" y="448" width="150" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="57" y="468" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">Leg Station</text>
+        <text x="57" y="484" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Legs</text>
+
+        <!-- 6: ab pulley -->
+        <line x1="380" y1="440" x2="395" y2="470" stroke="var(--surface-3)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="395" cy="460" r="14" fill="var(--pop)"/>
+        <text x="395" y="464" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#360012">6</text>
+        <line x1="409" y1="460" x2="430" y2="430" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="432" y="408" width="150" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="444" y="428" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">Ab Pulley</text>
+        <text x="444" y="444" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Core</text>
+
+        <!-- 5: low pulley -->
+        <circle cx="320" cy="505" r="10" fill="none" stroke="var(--cool)" stroke-width="3.5"/>
+        <circle cx="360" cy="505" r="14" fill="var(--cool)"/>
+        <text x="360" y="509" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="#062B28">5</text>
+        <line x1="374" y1="505" x2="430" y2="505" stroke="var(--text-faint)" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="432" y="483" width="150" height="46" rx="8" fill="var(--surface)" stroke="var(--border)"/>
+        <text x="444" y="503" font-family="Barlow Condensed, sans-serif" font-size="16" font-weight="700" fill="var(--text)">Low Pulley</text>
+        <text x="444" y="519" font-family="Inter, sans-serif" font-size="10.5" fill="var(--text-faint)">Back, shoulders</text>
+      </svg>
+
+      <p class="sheet-note">Numbers show roughly where each attachment point sits on the frame — tap a station chip in the Log tab once you know which one you need.</p>
+      <button class="btn btn-ghost" id="closeMachineBtn">Close</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
